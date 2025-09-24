@@ -9,7 +9,6 @@ import {
   Menu,
   X,
   Droplets,
-  Globe,
   Star,
   Sparkles,
   Info
@@ -30,6 +29,8 @@ import { LoginModal } from "@/components/LoginModal";
 import { CartProvider } from "@/context/CartContext";
 import { products } from "@/data/products";
 import { Kolker_Brush, Italianno } from 'next/font/google';
+import { useCountry } from '@/hooks/useCountry';
+import { CountryDisplay } from '@/components/CountryDisplay';
 
 const kolker = Kolker_Brush({ weight: '400', subsets: ['latin'] });
 const italianno = Italianno({ weight: '400', subsets: ['latin'] });
@@ -69,14 +70,7 @@ export default function Navbar() {
   const [profileImg, setProfileImg] = useState<string | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [pendingCartItem, setPendingCartItem] = useState<any>(null);
-  const [selectedCountry, setSelectedCountry] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("selectedCountry") || "IN";
-    }
-    return "IN";
-  });
-  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
-  const earthRef = useRef<HTMLDivElement>(null);
+  const { countryData, loading: countryLoading, country: selectedCountry } = useCountry();
   const userEmailRef = useRef<string | null>(null);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -86,14 +80,7 @@ export default function Navbar() {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const userDropdownRef = useRef<HTMLDivElement>(null);
 
-  const countryList = [
-    { code: "US", flag: "/country_icon/America.jpg", label: "America" },
-    { code: "EU", flag: "/country_icon/Europe.webp", label: "Europe" },
-    { code: "ME", flag: "/country_icon/Middle-east.jpg", label: "Middle East" },
-    { code: "IN", flag: "/country_icon/India.jpg", label: "India" }
-  ];
 
-  const radius = 48; // px, distance from globe
 
   useEffect(() => {
     setIsMounted(true);
@@ -161,24 +148,6 @@ export default function Navbar() {
     setCartItemsCount(count);
   }, [cart]);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        earthRef.current &&
-        !earthRef.current.contains(event.target as Node)
-      ) {
-        setShowCountryDropdown(false);
-      }
-    }
-    if (showCountryDropdown) {
-      document.addEventListener("mousedown", handleClickOutside);
-    } else {
-      document.removeEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [showCountryDropdown]);
 
   useEffect(() => {
     const handleAdminLogout = () => {
@@ -294,13 +263,6 @@ export default function Navbar() {
     }
   };
 
-  const handleCountrySelect = (code: string) => {
-    setSelectedCountry(code);
-    localStorage.setItem("selectedCountry", code);
-    setShowCountryDropdown(false);
-    window.dispatchEvent(new Event("countryChange"));
-    // TODO: Trigger price update globally if needed
-  };
 
   // Add this function to handle requiring login for cart
   const handleRequireLogin = (item: any) => {
@@ -653,143 +615,13 @@ export default function Navbar() {
                     </span>
                   )}
                 </Link>
-                {/* Earth/Country Selector - moved to right side */}
-                <div
-                  className="flex items-center h-full"
-                  style={{ alignItems: "center", height: "100%", marginTop: 0 }}
-                >
-                  <div
-                    ref={earthRef}
-                    className="relative flex items-center justify-center h-full"
-                    style={{ width: 40, height: 40, marginTop: "0px" }}
-                  >
-                    <motion.button
-                      className={cn(
-                        "hover:opacity-90 transition-opacity",
-                        !isScrolled &&
-                          (pathname === "/shop/all" || pathname === "/shop/new")
-                          ? "text-black"
-                          : pathname &&
-                            (pathname.startsWith("/product/") ||
-                              pathname === "/about/shipping" ||
-                              pathname === "/about/returns" ||
-                              pathname === "/about/faqs")
-                          ? "text-black"
-                          : isScrolled || isMobileMenuOpen
-                          ? "text-brand-dark"
-                          : "text-white"
-                      )}
-                      aria-label="Select country"
-                      style={{
-                        position: "relative",
-                        zIndex: 100,
-                        background: "none",
-                        border: "none",
-                        padding: 0,
-                        boxShadow: "none",
-                      }}
-                      onClick={() => setShowCountryDropdown((v) => !v)}
-                      whileHover={{
-                        scale: 1.12,
-                        boxShadow: "0 0 32px 8px #00bfff, 0 0 0 6px #fff",
-                      }}
-                      whileTap={{ scale: 0.97 }}
-                      animate={{ rotate: 360 }}
-                      transition={{
-                        repeat: Infinity,
-                        duration: 8,
-                        ease: "linear",
-                      }}
-                    >
-                      <Globe
-                        className="h-7 w-7"
-                        style={{
-                          color:
-                            pathname &&
-                            (pathname.startsWith("/product/") ||
-                              pathname === "/about/shipping" ||
-                              pathname === "/about/returns" ||
-                              pathname === "/about/faqs")
-                              ? "#000"
-                              : isScrolled
-                              ? "#000"
-                              : "#fff",
-                        }}
-                      />
-                    </motion.button>
-                    <AnimatePresence>
-                      {showCountryDropdown && (
-                        <motion.div
-                          className="absolute right-2 left-auto top-full flex items-center justify-center"
-                          style={{
-                            transform: "translateY(8px)",
-                            pointerEvents: "auto",
-                            zIndex: 200,
-                          }}
-                          initial={{ opacity: 0, scale: 0.7 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.7 }}
-                          transition={{
-                            duration: 0.22,
-                            type: "spring",
-                            stiffness: 300,
-                            damping: 22,
-                          }}
-                        >
-                          <div
-                            className="relative flex items-center justify-center"
-                            style={{ width: 60, height: 60 }}
-                          >
-                            {countryList.map((country, i) => {
-                              const angle =
-                                (i / countryList.length) * 2 * Math.PI -
-                                Math.PI / 2;
-                              const radius = 18; // px, distance from center of circle (smaller)
-                              const x = Math.cos(angle) * radius + 30; // offset for center (smaller)
-                              const y = Math.sin(angle) * radius + 30;
-                              return (
-                                <motion.img
-                                  key={country.code}
-                                  src={country.flag}
-                                  alt={country.label}
-                                  className="w-6 h-6 rounded-full shadow-lg cursor-pointer absolute"
-                                  style={{
-                                    left: x,
-                                    top: y,
-                                    zIndex: 101,
-                                    pointerEvents: "auto",
-                                    border:
-                                      selectedCountry === country.code
-                                        ? "2px solid #FFD700"
-                                        : "2px solid #fff",
-                                    background: "#fff",
-                                    transform: "translate(-50%, -50%)",
-                                  }}
-                                  initial={{ opacity: 0, scale: 0.5 }}
-                                  animate={{ opacity: 1, scale: 1.1 }}
-                                  exit={{ opacity: 0, scale: 0.5 }}
-                                  transition={{
-                                    type: "spring",
-                                    stiffness: 400,
-                                    damping: 20,
-                                    delay: 0.05 * i,
-                                  }}
-                                  onClick={() =>
-                                    handleCountrySelect(country.code)
-                                  }
-                                  whileHover={{
-                                    scale: 1.2,
-                                    boxShadow: "0 0 20px #FFD700",
-                                  }}
-                                />
-                              );
-                            })}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
+                
+                {/* Country Display - Auto-detected */}
+                <CountryDisplay
+                  isScrolled={isScrolled}
+                  isMobileMenuOpen={isMobileMenuOpen}
+                />
+                
               </div>
             </div>
           ) : (
@@ -1124,101 +956,13 @@ export default function Navbar() {
                       </span>
                     )}
                   </Link>
-                  {/* Earth/Country icon */}
-                  <div className="flex items-center h-full relative">
-                    <div
-                      ref={earthRef}
-                      className="relative flex items-center justify-center h-full"
-                      style={{ width: 28, height: 28, marginTop: '0px' }}
-                    >
-                      <motion.button
-                        className="hover:opacity-90 transition-opacity text-brand-dark"
-                        aria-label="Select country"
-                        style={{
-                          position: 'relative',
-                          zIndex: 100,
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          boxShadow: 'none',
-                        }}
-                        onClick={() => setShowCountryDropdown((v) => !v)}
-                        whileHover={{ scale: 1.12 }}
-                        whileTap={{ scale: 0.97 }}
-                      >
-                        <Globe className="h-6 w-6" style={{ color: isScrolled ? '#000' : '#fff' }} />
-                      </motion.button>
-                      <AnimatePresence>
-                        {showCountryDropdown && (
-                          <motion.div
-                            className="absolute right-2 left-auto top-full flex items-center justify-center"
-                            style={{
-                              transform: "translateY(8px)",
-                              pointerEvents: "auto",
-                              zIndex: 200,
-                            }}
-                            initial={{ opacity: 0, scale: 0.7 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.7 }}
-                            transition={{
-                              duration: 0.22,
-                              type: "spring",
-                              stiffness: 300,
-                              damping: 22,
-                            }}
-                          >
-                            <div
-                              className="relative flex items-center justify-center"
-                              style={{ width: 60, height: 60 }}
-                            >
-                              {countryList.map((country, i) => {
-                                const angle =
-                                  (i / countryList.length) * 2 * Math.PI -
-                                  Math.PI / 2;
-                                const radius = 18;
-                                const x = Math.cos(angle) * radius + 30;
-                                const y = Math.sin(angle) * radius + 30;
-                                return (
-                                  <motion.img
-                                    key={country.code}
-                                    src={country.flag}
-                                    alt={country.label}
-                                    className="w-6 h-6 rounded-full shadow-lg cursor-pointer absolute"
-                                    style={{
-                                      left: x,
-                                      top: y,
-                                      zIndex: 201,
-                                      pointerEvents: "auto",
-                                      border:
-                                        selectedCountry === country.code
-                                          ? "2px solid #FFD700"
-                                          : "2px solid #fff",
-                                      background: "#fff",
-                                      transform: "translate(-50%, -50%)",
-                                    }}
-                                    initial={{ opacity: 0, scale: 0.5 }}
-                                    animate={{ opacity: 1, scale: 1.1 }}
-                                    exit={{ opacity: 0, scale: 0.5 }}
-                                    transition={{
-                                      type: "spring",
-                                      stiffness: 400,
-                                      damping: 20,
-                                      delay: 0.05 * i,
-                                    }}
-                                    onClick={() => handleCountrySelect(country.code)}
-                                    whileHover={{
-                                      scale: 1.2,
-                                      boxShadow: "0 0 20px #FFD700",
-                                    }}
-                                  />
-                                );
-                              })}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </div>
+                  
+                  {/* Country Display - Auto-detected */}
+                  <CountryDisplay
+                    isScrolled={isScrolled}
+                    isMobileMenuOpen={isMobileMenuOpen}
+                  />
+                  
                 </div>
               </div>
             </div>
@@ -1366,101 +1110,13 @@ export default function Navbar() {
                       </span>
                     )}
                   </Link>
-                  {/* Earth/Country icon */}
-                  <div className="flex items-center h-full relative">
-                    <div
-                      ref={earthRef}
-                      className="relative flex items-center justify-center h-full"
-                      style={{ width: 28, height: 28, marginTop: '0px' }}
-                    >
-                      <motion.button
-                        className="hover:opacity-90 transition-opacity text-brand-dark"
-                        aria-label="Select country"
-                        style={{
-                          position: 'relative',
-                          zIndex: 100,
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          boxShadow: 'none',
-                        }}
-                        onClick={() => setShowCountryDropdown((v) => !v)}
-                        whileHover={{ scale: 1.12 }}
-                        whileTap={{ scale: 0.97 }}
-                      >
-                        <Globe className="h-6 w-6" style={{ color: isScrolled ? '#000' : '#fff' }} />
-                      </motion.button>
-                      <AnimatePresence>
-                        {showCountryDropdown && (
-                          <motion.div
-                            className="absolute right-2 left-auto top-full flex items-center justify-center"
-                            style={{
-                              transform: "translateY(8px)",
-                              pointerEvents: "auto",
-                              zIndex: 200,
-                            }}
-                            initial={{ opacity: 0, scale: 0.7 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.7 }}
-                            transition={{
-                              duration: 0.22,
-                              type: "spring",
-                              stiffness: 300,
-                              damping: 22,
-                            }}
-                          >
-                            <div
-                              className="relative flex items-center justify-center"
-                              style={{ width: 60, height: 60 }}
-                            >
-                              {countryList.map((country, i) => {
-                                const angle =
-                                  (i / countryList.length) * 2 * Math.PI -
-                                  Math.PI / 2;
-                                const radius = 18;
-                                const x = Math.cos(angle) * radius + 30;
-                                const y = Math.sin(angle) * radius + 30;
-                                return (
-                                  <motion.img
-                                    key={country.code}
-                                    src={country.flag}
-                                    alt={country.label}
-                                    className="w-6 h-6 rounded-full shadow-lg cursor-pointer absolute"
-                                    style={{
-                                      left: x,
-                                      top: y,
-                                      zIndex: 201,
-                                      pointerEvents: "auto",
-                                      border:
-                                        selectedCountry === country.code
-                                          ? "2px solid #FFD700"
-                                          : "2px solid #fff",
-                                      background: "#fff",
-                                      transform: "translate(-50%, -50%)",
-                                    }}
-                                    initial={{ opacity: 0, scale: 0.5 }}
-                                    animate={{ opacity: 1, scale: 1.1 }}
-                                    exit={{ opacity: 0, scale: 0.5 }}
-                                    transition={{
-                                      type: "spring",
-                                      stiffness: 400,
-                                      damping: 20,
-                                      delay: 0.05 * i,
-                                    }}
-                                    onClick={() => handleCountrySelect(country.code)}
-                                    whileHover={{
-                                      scale: 1.2,
-                                      boxShadow: "0 0 20px #FFD700",
-                                    }}
-                                  />
-                                );
-                              })}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </div>
+                  
+                  {/* Country Display - Auto-detected */}
+                  <CountryDisplay
+                    isScrolled={isScrolled}
+                    isMobileMenuOpen={isMobileMenuOpen}
+                  />
+                  
                 </div>
               </>
             ) : (
@@ -1596,101 +1252,13 @@ export default function Navbar() {
                       </span>
                     )}
                   </Link>
-                  {/* Earth/Country icon */}
-                  <div className="flex items-center h-full relative">
-                    <div
-                      ref={earthRef}
-                      className="relative flex items-center justify-center h-full"
-                      style={{ width: 28, height: 28, marginTop: '0px' }}
-                    >
-                      <motion.button
-                        className="hover:opacity-90 transition-opacity text-brand-dark"
-                        aria-label="Select country"
-                        style={{
-                          position: 'relative',
-                          zIndex: 100,
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          boxShadow: 'none',
-                        }}
-                        onClick={() => setShowCountryDropdown((v) => !v)}
-                        whileHover={{ scale: 1.12 }}
-                        whileTap={{ scale: 0.97 }}
-                      >
-                        <Globe className="h-6 w-6" style={{ color: isScrolled ? '#000' : '#fff' }} />
-                      </motion.button>
-                      <AnimatePresence>
-                        {showCountryDropdown && (
-                          <motion.div
-                            className="absolute right-2 left-auto top-full flex items-center justify-center"
-                            style={{
-                              transform: "translateY(8px)",
-                              pointerEvents: "auto",
-                              zIndex: 200,
-                            }}
-                            initial={{ opacity: 0, scale: 0.7 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.7 }}
-                            transition={{
-                              duration: 0.22,
-                              type: "spring",
-                              stiffness: 300,
-                              damping: 22,
-                            }}
-                          >
-                            <div
-                              className="relative flex items-center justify-center"
-                              style={{ width: 60, height: 60 }}
-                            >
-                              {countryList.map((country, i) => {
-                                const angle =
-                                  (i / countryList.length) * 2 * Math.PI -
-                                  Math.PI / 2;
-                                const radius = 18;
-                                const x = Math.cos(angle) * radius + 30;
-                                const y = Math.sin(angle) * radius + 30;
-                                return (
-                                  <motion.img
-                                    key={country.code}
-                                    src={country.flag}
-                                    alt={country.label}
-                                    className="w-6 h-6 rounded-full shadow-lg cursor-pointer absolute"
-                                    style={{
-                                      left: x,
-                                      top: y,
-                                      zIndex: 201,
-                                      pointerEvents: "auto",
-                                      border:
-                                        selectedCountry === country.code
-                                          ? "2px solid #FFD700"
-                                          : "2px solid #fff",
-                                      background: "#fff",
-                                      transform: "translate(-50%, -50%)",
-                                    }}
-                                    initial={{ opacity: 0, scale: 0.5 }}
-                                    animate={{ opacity: 1, scale: 1.1 }}
-                                    exit={{ opacity: 0, scale: 0.5 }}
-                                    transition={{
-                                      type: "spring",
-                                      stiffness: 400,
-                                      damping: 20,
-                                      delay: 0.05 * i,
-                                    }}
-                                    onClick={() => handleCountrySelect(country.code)}
-                                    whileHover={{
-                                      scale: 1.2,
-                                      boxShadow: "0 0 20px #FFD700",
-                                    }}
-                                  />
-                                );
-                              })}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </div>
+                  
+                  {/* Country Display - Auto-detected */}
+                  <CountryDisplay
+                    isScrolled={isScrolled}
+                    isMobileMenuOpen={isMobileMenuOpen}
+                  />
+                  
                 </div>
               </>
             )}

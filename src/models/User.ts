@@ -42,6 +42,24 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    // Password reset fields
+    passwordResetToken: {
+      type: String,
+    },
+    passwordResetExpires: {
+      type: Date,
+    },
+    // Email OTP reset fields
+    passwordResetOtpHash: {
+      type: String,
+    },
+    passwordResetOtpExpires: {
+      type: Date,
+    },
+    passwordResetOtpAttempts: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
